@@ -13,6 +13,18 @@ const registerSchema = z.object({
 export async function POST(req: Request) {
   try {
     const body = await req.json();
+    if (body == null || typeof body !== "object") {
+      return NextResponse.json(
+        { error: "Неверный формат запроса" },
+        { status: 400 }
+      );
+    }
+    if (body.email === undefined || body.password === undefined) {
+      return NextResponse.json(
+        { error: "Введите email и пароль" },
+        { status: 400 }
+      );
+    }
     const { email, password } = registerSchema.parse(body);
 
     const normalizedEmail = email.toLowerCase();
