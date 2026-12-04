@@ -148,5 +148,44 @@ CREATE POLICY "Service role full access blocks" ON block_events
   FOR ALL USING (true) WITH CHECK (true);
 
 -- ============================================
+-- 6. Push-токены мобильного приложения
+-- ============================================
+
+CREATE TABLE push_tokens (
+  id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+  user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  token TEXT NOT NULL,
+  platform TEXT NOT NULL CHECK (platform IN ('ios', 'android', 'web')),
+  created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+CREATE UNIQUE INDEX idx_push_tokens_unique ON push_tokens(user_id, token);
+CREATE INDEX idx_push_tokens_user ON push_tokens(user_id);
+
+ALTER TABLE push_tokens ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "Service role full access push" ON push_tokens
+  FOR ALL USING (true) WITH CHECK (true);
+
+-- ============================================
+-- 7. Обнаруженные gambling-приложения (мобильный мониторинг)
+-- ============================================
+
+CREATE TABLE app_detections (
+  id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+  user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  package_name TEXT NOT NULL,
+  app_name TEXT NOT NULL,
+  detected_at TIMESTAMPTZ NOT NULL,
+  duration_ms INTEGER DEFAULT 0,
+  created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+CREATE INDEX idx_app_detections_user ON app_detections(user_id, detected_at DESC);
+
+ALTER TABLE app_detections ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "Service role full access detections" ON app_detections
+  FOR ALL USING (true) WITH CHECK (true);
+
+-- ============================================
 -- ГОТОВО! Все таблицы созданы.
 -- ============================================
